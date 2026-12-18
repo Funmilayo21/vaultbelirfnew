@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deploy BELIEF FlipVault v3</title>
+<style>
+body{margin:0;background:#F6F1E6;color:#121A17;font-family:Inter,system-ui,sans-serif;display:flex;justify-content:center;padding:32px 14px}
+.card{max-width:640px;width:100%;background:#EEE5D3;border:1px solid rgba(23,19,15,.14);border-radius:8px;padding:26px}
+h1{font-family:Georgia,serif;font-weight:600;font-size:26px;margin:0 0 8px}
+h2{font-family:Georgia,serif;font-weight:600;font-size:21px;margin:0 0 6px}
+p{color:#46514A;font-size:14.5px;line-height:1.55}
+label{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#78837A;margin:16px 0 6px}
+input{width:100%;box-sizing:border-box;padding:12px;border:1px solid rgba(23,19,15,.2);border-radius:4px;background:#FBF7EE;font-family:ui-monospace,monospace;font-size:13px}
+button{margin-top:14px;width:100%;padding:14px;border:none;border-radius:4px;background:#B9532A;color:#FFF7EF;font-size:16px;font-weight:600;cursor:pointer}
+button:disabled{opacity:.55;cursor:default}
+.msg{margin-top:14px;font-size:13.5px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+.ok{color:#3F7A4E}.err{color:#A8321F}.warn{color:#8A6A1F}
+.out{margin-top:14px;padding:14px;background:#FBF7EE;border:1px solid rgba(23,19,15,.15);border-radius:4px;font-family:ui-monospace,monospace;font-size:13px;word-break:break-all;display:none}
+a{color:#8E3D1D}
+.step{border-top:1px solid rgba(23,19,15,.12);margin-top:24px;padding-top:18px}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Deploy BELIEF FlipVault v3</h1>
+  <p><b>Step 1:</b> deploy the BeliefFlipVault v3 contract on Robinhood Chain (one transaction, gas only). v3 adds swapExact() so multi-NFT swaps (e.g. 1 Uncommon → 3 Commons) settle automatically in one transaction. <b>Step 2:</b> deposit BELIEF NFTs into the vault — that is the treasury. When a holder flips an NFT: if they win (5%), one NFT from the vault is sent to them automatically in the same transaction; if they lose (95%), their NFT is sent straight to your wallet.</p>
+  <label for="nft">BELIEF NFT contract (constructor)</label>
+  <input id="nft" value="0x968ea8873213a6d6ffd9dc52f900dc374290263b" spellcheck="false">
+  <button id="go" type="button">Connect wallet &amp; deploy FlipVault v3</button>
+  <div id="msg" class="msg"></div>
+  <div id="out" class="out"></div>
+
+  <div class="step">
+    <h2>Migrate old vault → new vault (automatic swaps)</h2>
+    <p style="font-size:13.5px">Moves every NFT out of the old vault and deposits it into the new v3 vault. Connect the vault owner wallet (the treasury wallet) and confirm each transaction.</p>
+    <label for="oldVault">Old vault contract address</label>
+    <input id="oldVault" placeholder="0x… old FlipVault" spellcheck="false">
+    <label for="newVault">New v3 vault contract address</label>
+    <input id="newVault" placeholder="0x… new FlipVault v3" spellcheck="false">
+    <button id="migrate" type="button">Migrate vault NFTs to v3</button>
+    <div id="migrateMsg" class="msg"></div>
+    <div id="migrateOut" class="out"></div>
+  </div>
+
+  <div class="step">
+    <h2>Fund the vault</h2>
+    <label for="deposit">Vault contract address</label>
+    <input id="deposit" placeholder="0x… deployed FlipVault" spellcheck="false">
+    <label for="ids">Token IDs to deposit (comma separated, e.g. 902, 1401)</label>
+    <input id="ids" placeholder="902, 1401" spellcheck="false">
+    <button id="fund" type="button">Approve vault &amp; deposit NFTs</button>
+    <div id="fundMsg" class="msg"></div>
+    <div id="fundOut" class="out"></div>
+  </div>
+  <div class="step">
+    <h2>Withdraw from a vault (move NFTs out)</h2>
+    <p style="font-size:13.5px">Withdraws reserve NFTs from a vault back to the owner wallet — use this to empty an old vault before moving its NFTs into a new vault. Works only for the vault owner, and only for NFTs that are in the reserve (the ones deposited with the button above).</p>
+    <label for="withdrawVault">Vault contract address</label>
+    <input id="withdrawVault" placeholder="0x… vault" spellcheck="false">
+    <label for="withdrawIds">Token IDs to withdraw (comma separated)</label>
+    <input id="withdrawIds" placeholder="1107, 2124" spellcheck="false">
+    <button id="withdraw" type="button">Withdraw NFTs to owner wallet</button>
+    <div id="withdrawMsg" class="msg"></div>
+    <div id="withdrawOut" class="out"></div>
+  </div>
+  <div class="step">
+    <h2>Rescue stray NFTs</h2>
+    <p style="font-size:13.5px">If NFTs were sent to the vault with a normal wallet transfer (not the <b>Fund the vault</b> button above), they are not in the reserve and flips can’t pay them out. This moves them back to the owner wallet (works only for the vault owner). After rescuing, deposit them with the button above.</p>
+    <label for="rescueVault">Vault contract address</label>
+    <input id="rescueVault" placeholder="0x… vault" spellcheck="false">
+    <label for="rescueIds">Token IDs to rescue (comma separated)</label>
+    <input id="rescueIds" placeholder="1107, 2124" spellcheck="false">
+    <button id="rescue" type="button">Rescue NFTs to owner wallet</button>
+    <div id="rescueMsg" class="msg"></div>
+    <div id="rescueOut" class="out"></div>
+  </div>
+  <p style="margin-top:22px;font-size:12.5px;color:#78837A">After deploying, paste the vault address into your site: Admin &rarr; Settings &rarr; Flip vault contract, then Save. Use the wallet that deployed the vault (its owner) for deposits.</p>
+</div>
+<script>
+(function () {
+  var BYTECODE = "0x60a060405234801561000f575f80fd5b5060405162001e6038038062001e6083398101604081905261003091610094565b6001600160a01b0381166100725760405162461bcd60e51b815260206004820152600560248201526406e66743d360dc1b604482015260640160405180910390fd5b6001600160a01b03166080525f80546001600160a01b031916331790556100c1565b5f602082840312156100a4575f80fd5b81516001600160a01b03811681146100ba575f80fd5b9392505050565b608051611d08620001585f395f81816101d5015281816103b401528181610491015281816105180152818161066c015281816108fc01528181610977015281816109fe01528181610b7901528181610ccb01528181610dfa01528181610f40015281816110b40152818161124a01528181611355015281816113e70152818161153f0152818161166801526116e30152611d085ff3fe608060405234801561000f575f80fd5b50600436106100cb575f3560e01c80636a3ef05711610088578063b9d0c2fb11610063578063b9d0c2fb146101bd578063d0e1e87f146101d0578063d96073cf146101f7578063f024d2c41461020a575f80fd5b80636a3ef0571461016d5780638da5cb5b14610180578063983d95ce146101aa575f80fd5b8063150b7a02146100cf57806316317c211461010c5780631bb631d11461011d578063221e885d1461013257806339d06f0514610145578063598b8e711461015a575b5f80fd5b6100ee6100dd366004611884565b630a85bd0160e11b95945050505050565b6040516001600160e01b031990911681526020015b60405180910390f35b600154604051908152602001610103565b61013061012b366004611963565b61023c565b005b6101306101403660046119ca565b61060c565b61014d610aab565b60405161010391906119e1565b610130610168366004611a24565b610b01565b61013061017b366004611a24565b610d82565b5f54610192906001600160a01b031681565b6040516001600160a01b039091168152602001610103565b6101306101b8366004611a24565b610fbf565b6101306101cb366004611a63565b611160565b6101927f000000000000000000000000000000000000000000000000000000000000000081565b610130610205366004611aab565b6114b6565b61022c6102183660046119ca565b60026020525f908152604090205460ff1681565b6040519015158152602001610103565b826102785760405162461bcd60e51b81526020600482015260076024820152666e6f206769766560c81b60448201526064015b60405180910390fd5b806102af5760405162461bcd60e51b81526020600482015260076024820152661b9bc81dd85b9d60ca1b604482015260640161026f565b5f5b81811015610339575f8383838181106102cc576102cc611acb565b602090810292909201355f81815260029093526040909220549192505060ff166103085760405162461bcd60e51b815260040161026f90611adf565b5f818152600260205260409020805460ff191690556103268161178a565b508061033181611b20565b9150506102b1565b505f5b8381101561050b575f85858381811061035757610357611acb565b602090810292909201355f81815260029093526040909220549192505060ff16156103945760405162461bcd60e51b815260040161026f90611b38565b6040516331a9108f60e11b81526004810182905233906001600160a01b037f00000000000000000000000000000000000000000000000000000000000000001690636352211e90602401602060405180830381865afa1580156103f9573d5f803e3d5ffd5b505050506040513d601f19601f8201168201806040525081019061041d9190611b61565b6001600160a01b0316146104435760405162461bcd60e51b815260040161026f90611b83565b5f81815260026020526040808220805460ff191660019081179091558054808201825592525f80516020611cb3833981519152909101829055516323b872dd60e01b81526001600160a01b037f000000000000000000000000000000000000000000000000000000000000000016906323b872dd906104ca90339030908690600401611ba6565b5f604051808303815f87803b1580156104e1575f80fd5b505af11580156104f3573d5f803e3d5ffd5b5050505050808061050390611b20565b91505061033c565b505f5b818110156105be577f00000000000000000000000000000000000000000000000000000000000000006001600160a01b03166323b872dd303386868681811061055957610559611acb565b905060200201356040518463ffffffff1660e01b815260040161057e93929190611ba6565b5f604051808303815f87803b158015610595575f80fd5b505af11580156105a7573d5f803e3d5ffd5b5050505080806105b690611b20565b91505061050e565b50336001600160a01b03167fcefeaabb8d8935ab46a4edc744cd01cb71de0332261bdb963e090bf67a83338b858585856040516105fe9493929190611bfa565b60405180910390a250505050565b60015461064c5760405162461bcd60e51b815260206004820152600e60248201526d747265617375727920656d70747960901b604482015260640161026f565b6040516331a9108f60e11b81526004810182905233906001600160a01b037f00000000000000000000000000000000000000000000000000000000000000001690636352211e90602401602060405180830381865afa1580156106b1573d5f803e3d5ffd5b505050506040513d601f19601f820116820180604052508101906106d59190611b61565b6001600160a01b0316146106fb5760405162461bcd60e51b815260040161026f90611b83565b5f8181526002602052604090205460ff161561074f5760405162461bcd60e51b8152602060048201526013602482015272746f6b656e20697320696e207265736572766560681b604482015260640161026f565b604080514460208083019190915242828401524360608084019190915233901b6bffffffffffffffffffffffff1916608083015260948083018590528351808403909101815260b490920190925280519101205f6107ae601483611c2b565b1590505f81156109e557600154604080516020810186905290810182905233606090811b6bffffffffffffffffffffffff1916908201525f9190607401604051602081830303815290604052805190602001205f1c61080d9190611c2b565b90506001818154811061082257610822611acb565b905f5260205f2001549150600180808054905061083f9190611c4a565b8154811061084f5761084f611acb565b905f5260205f2001546001828154811061086b5761086b611acb565b5f91825260209091200155600180548061088757610887611c63565b5f828152602080822083015f19908101839055909201909255838252600290526040808220805460ff19908116909155878352818320805490911660019081179091558054808201825592525f80516020611cb3833981519152909101869055516323b872dd60e01b81526001600160a01b037f000000000000000000000000000000000000000000000000000000000000000016906323b872dd9061093590339030908a90600401611ba6565b5f604051808303815f87803b15801561094c575f80fd5b505af115801561095e573d5f803e3d5ffd5b50506040516323b872dd60e01b81526001600160a01b037f00000000000000000000000000000000000000000000000000000000000000001692506323b872dd91506109b290309033908790600401611ba6565b5f604051808303815f87803b1580156109c9575f80fd5b505af11580156109db573d5f803e3d5ffd5b5050505050610a66565b5f546040516323b872dd60e01b81526001600160a01b037f00000000000000000000000000000000000000000000000000000000000000008116926323b872dd92610a3892339216908990600401611ba6565b5f604051808303815f87803b158015610a4f575f80fd5b505af1158015610a61573d5f803e3d5ffd5b505050505b60408051831515815260208101839052859133917fa7dca083af9d4a18995955808b492a05018568056be61b7abedebaa03c7c5872910160405180910390a350505050565b60606001805480602002602001604051908101604052809291908181526020018280548015610af757602002820191905f5260205f20905b815481526020019060010190808311610ae3575b5050505050905090565b5f546001600160a01b03163314610b2a5760405162461bcd60e51b815260040161026f90611b83565b80610b475760405162461bcd60e51b815260040161026f90611c77565b5f5b81811015610d45575f838383818110610b6457610b64611acb565b905060200201359050336001600160a01b03167f00000000000000000000000000000000000000000000000000000000000000006001600160a01b0316636352211e836040518263ffffffff1660e01b8152600401610bc591815260200190565b602060405180830381865afa158015610be0573d5f803e3d5ffd5b505050506040513d601f19601f82011682018060405250810190610c049190611b61565b6001600160a01b031614610c2a5760405162461bcd60e51b815260040161026f90611b83565b5f8181526002602052604090205460ff1615610c7d5760405162461bcd60e51b8152602060048201526012602482015271616c726561647920696e207265736572766560701b604482015260640161026f565b5f81815260026020526040808220805460ff191660019081179091558054808201825592525f80516020611cb3833981519152909101829055516323b872dd60e01b81526001600160a01b037f000000000000000000000000000000000000000000000000000000000000000016906323b872dd90610d0490339030908690600401611ba6565b5f604051808303815f87803b158015610d1b575f80fd5b505af1158015610d2d573d5f803e3d5ffd5b50505050508080610d3d90611b20565b915050610b49565b507eb9b3e6b8733108e01c82f8299e72463304643e8caf35b4c1bbaf5792aa60298282604051610d76929190611c97565b60405180910390a15050565b5f546001600160a01b03163314610dab5760405162461bcd60e51b815260040161026f90611b83565b80610dc85760405162461bcd60e51b815260040161026f90611c77565b5f5b81811015610fba575f838383818110610de557610de5611acb565b905060200201359050306001600160a01b03167f00000000000000000000000000000000000000000000000000000000000000006001600160a01b0316636352211e836040518263ffffffff1660e01b8152600401610e4691815260200190565b602060405180830381865afa158015610e61573d5f803e3d5ffd5b505050506040513d601f19601f82011682018060405250810190610e859190611b61565b6001600160a01b031614610ecb5760405162461bcd60e51b815260206004820152600d60248201526c6e6f742068656c64206865726560981b604482015260640161026f565b5f8181526002602052604090205460ff1615610f295760405162461bcd60e51b815260206004820152601960248201527f696e2072657365727665202d2075736520776974686472617700000000000000604482015260640161026f565b6040516323b872dd60e01b81526001600160a01b037f000000000000000000000000000000000000000000000000000000000000000016906323b872dd90610f7990309033908690600401611ba6565b5f604051808303815f87803b158015610f90575f80fd5b505af1158015610fa2573d5f803e3d5ffd5b50505050508080610fb290611b20565b915050610dca565b505050565b5f546001600160a01b03163314610fe85760405162461bcd60e51b815260040161026f90611b83565b806110055760405162461bcd60e51b815260040161026f90611c77565b5f5b8181101561112e575f83838381811061102257611022611acb565b602090810292909201355f81815260029093526040909220549192505060ff1661107f5760405162461bcd60e51b815260206004820152600e60248201526d6e6f7420696e207265736572766560901b604482015260640161026f565b5f818152600260205260409020805460ff1916905561109d8161178a565b6040516323b872dd60e01b81526001600160a01b037f000000000000000000000000000000000000000000000000000000000000000016906323b872dd906110ed90309033908690600401611ba6565b5f604051808303815f87803b158015611104575f80fd5b505af1158015611116573d5f803e3d5ffd5b5050505050808061112690611b20565b915050611007565b507fe4a89c2fd8abdaaa42cc3ada5c56153a42333915aaba31649fea86da16ef02788282604051610d76929190611c97565b8161117d5760405162461bcd60e51b815260040161026f90611c77565b5f8181526002602052604090205460ff166111aa5760405162461bcd60e51b815260040161026f90611adf565b5f818152600260205260409020805460ff191690556111c88161178a565b5f5b828110156113cf575f8484838181106111e5576111e5611acb565b90506020020135905082810361122a5760405162461bcd60e51b815260206004820152600a60248201526939b0b6b2903a37b5b2b760b11b604482015260640161026f565b6040516331a9108f60e11b81526004810182905233906001600160a01b037f00000000000000000000000000000000000000000000000000000000000000001690636352211e90602401602060405180830381865afa15801561128f573d5f803e3d5ffd5b505050506040513d601f19601f820116820180604052508101906112b39190611b61565b6001600160a01b0316146112d95760405162461bcd60e51b815260040161026f90611b83565b5f8181526002602052604090205460ff16156113075760405162461bcd60e51b815260040161026f90611b38565b5f81815260026020526040808220805460ff191660019081179091558054808201825592525f80516020611cb3833981519152909101829055516323b872dd60e01b81526001600160a01b037f000000000000000000000000000000000000000000000000000000000000000016906323b872dd9061138e90339030908690600401611ba6565b5f604051808303815f87803b1580156113a5575f80fd5b505af11580156113b7573d5f803e3d5ffd5b505050505080806113c790611b20565b9150506111ca565b506040516323b872dd60e01b81526001600160a01b037f000000000000000000000000000000000000000000000000000000000000000016906323b872dd9061142090309033908690600401611ba6565b5f604051808303815f87803b158015611437575f80fd5b505af1158015611449573d5f803e3d5ffd5b50505050336001600160a01b03167f3a9a9f34f5831e9c8ecb66ab3aa308b2ff31eaca434615f6c9cadc656a9af71c84845f81811061148a5761148a611acb565b90506020020135836040516114a9929190918252602082015260400190565b60405180910390a2505050565b8082036114f25760405162461bcd60e51b815260206004820152600a60248201526939b0b6b2903a37b5b2b760b11b604482015260640161026f565b5f8181526002602052604090205460ff1661151f5760405162461bcd60e51b815260040161026f90611adf565b6040516331a9108f60e11b81526004810183905233906001600160a01b037f00000000000000000000000000000000000000000000000000000000000000001690636352211e90602401602060405180830381865afa158015611584573d5f803e3d5ffd5b505050506040513d601f19601f820116820180604052508101906115a89190611b61565b6001600160a01b0316146115ce5760405162461bcd60e51b815260040161026f90611b83565b5f8281526002602052604090205460ff16156115fc5760405162461bcd60e51b815260040161026f90611b38565b5f818152600260205260409020805460ff1916905561161a8161178a565b5f82815260026020526040808220805460ff191660019081179091558054808201825592525f80516020611cb3833981519152909101839055516323b872dd60e01b81526001600160a01b037f000000000000000000000000000000000000000000000000000000000000000016906323b872dd906116a190339030908790600401611ba6565b5f604051808303815f87803b1580156116b8575f80fd5b505af11580156116ca573d5f803e3d5ffd5b50506040516323b872dd60e01b81526001600160a01b037f00000000000000000000000000000000000000000000000000000000000000001692506323b872dd915061171e90309033908690600401611ba6565b5f604051808303815f87803b158015611735575f80fd5b505af1158015611747573d5f803e3d5ffd5b505060408051858152602081018590523393507f3a9a9f34f5831e9c8ecb66ab3aa308b2ff31eaca434615f6c9cadc656a9af71c92500160405180910390a25050565b5f5b6001548110156118385781600182815481106117aa576117aa611acb565b905f5260205f2001540361182657600180546117c7908290611c4a565b815481106117d7576117d7611acb565b905f5260205f200154600182815481106117f3576117f3611acb565b5f91825260209091200155600180548061180f5761180f611c63565b600190038181905f5260205f20015f905590555050565b8061183081611b20565b91505061178c565b5060405162461bcd60e51b81526020600482015260096024820152681b9bdd08199bdd5b9960ba1b604482015260640161026f565b6001600160a01b0381168114611881575f80fd5b50565b5f805f805f60808688031215611898575f80fd5b85356118a38161186d565b945060208601356118b38161186d565b935060408601359250606086013567ffffffffffffffff808211156118d6575f80fd5b818801915088601f8301126118e9575f80fd5b8135818111156118f7575f80fd5b896020828501011115611908575f80fd5b9699959850939650602001949392505050565b5f8083601f84011261192b575f80fd5b50813567ffffffffffffffff811115611942575f80fd5b6020830191508360208260051b850101111561195c575f80fd5b9250929050565b5f805f8060408587031215611976575f80fd5b843567ffffffffffffffff8082111561198d575f80fd5b6119998883890161191b565b909650945060208701359150808211156119b1575f80fd5b506119be8782880161191b565b95989497509550505050565b5f602082840312156119da575f80fd5b5035919050565b602080825282518282018190525f9190848201906040850190845b81811015611a18578351835292840192918401916001016119fc565b50909695505050505050565b5f8060208385031215611a35575f80fd5b823567ffffffffffffffff811115611a4b575f80fd5b611a578582860161191b565b90969095509350505050565b5f805f60408486031215611a75575f80fd5b833567ffffffffffffffff811115611a8b575f80fd5b611a978682870161191b565b909790965060209590950135949350505050565b5f8060408385031215611abc575f80fd5b50508035926020909101359150565b634e487b7160e01b5f52603260045260245ffd5b60208082526013908201527277616e74206e6f7420696e207265736572766560681b604082015260600190565b634e487b7160e01b5f52601160045260245ffd5b5f60018201611b3157611b31611b0c565b5060010190565b6020808252600f908201526e6769766520696e207265736572766560881b604082015260600190565b5f60208284031215611b71575f80fd5b8151611b7c8161186d565b9392505050565b6020808252600990820152683737ba1037bbb732b960b91b604082015260600190565b6001600160a01b039384168152919092166020820152604081019190915260600190565b8183525f6001600160fb1b03831115611be1575f80fd5b8260051b80836020870137939093016020019392505050565b604081525f611c0d604083018688611bca565b8281036020840152611c20818587611bca565b979650505050505050565b5f82611c4557634e487b7160e01b5f52601260045260245ffd5b500690565b81810381811115611c5d57611c5d611b0c565b92915050565b634e487b7160e01b5f52603160045260245ffd5b6020808252600690820152656e6f2069647360d01b604082015260600190565b602081525f611caa602083018486611bca565b94935050505056feb10e2d527612073b26eecdfd717e6a320cf44b4afac2b0732d9fcbe2b7fa0cf6a2646970667358221220e94bb9382a9588c4279a5945b25cc5bbf7e82f3db312771c505ac4c0081742c464736f6c63430008140033";
+  var CHAIN = { chainId: "0x1237", chainName: "Robinhood Chain", rpcUrls: ["https://rpc.mainnet.chain.robinhood.com"], nativeCurrency: { name: "ETH", symbol: "ETH", decimals: 18 }, blockExplorerUrls: ["https://robinhoodchain.blockscout.com"] };
+  var RPC = "https://rpc.mainnet.chain.robinhood.com";
+
+  function $(id) { return document.getElementById(id); }
+  function say(id, t, cls) { var m = $(id); m.textContent = t; m.className = "msg" + (cls ? " " + cls : ""); }
+  function pad(n) { var h = n.toString(16); while (h.length < 64) h = "0" + h; return h; }
+  function padAddr(a) { return a.toLowerCase().replace(/^0x/, "").padStart(64, "0"); }
+  function encUintArray(ids) {
+    var body = pad(32) + pad(ids.length) + ids.map(function (x) { return pad(BigInt(x)); }).join("");
+    return body;
+  }
+  function rpc(method, params) {
+    return fetch(RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: method, params: params }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (j.error) throw new Error(j.error.message || "RPC error"); return j.result; });
+  }
+  function getEth() {
+    var eth = window.ethereum;
+    if (!eth) throw new Error("No browser wallet found. Open this page in Chrome/Brave with Rabby unlocked.");
+    if (Array.isArray(eth.providers) && eth.providers.length) {
+      for (var i = 0; i < eth.providers.length; i++) if (eth.providers[i].isRabby) return eth.providers[i];
+      for (var j = 0; j < eth.providers.length; j++) if (eth.providers[j].isMetaMask) return eth.providers[j];
+      return eth.providers[0];
+    }
+    return eth;
+  }
+  async function prep(eth) {
+    var accts = await eth.request({ method: "eth_requestAccounts" });
+    if (!accts || !accts[0]) throw new Error("Wallet returned no account.");
+    var cid = await eth.request({ method: "eth_chainId" });
+    if (String(cid).toLowerCase() !== CHAIN.chainId) {
+      try { await eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId: CHAIN.chainId }] }); }
+      catch (e) {
+        var code = e && (e.code || (e.data && e.data.originalError && e.data.originalError.code));
+        if (code === 4902 || code === -32603) await eth.request({ method: "wallet_addEthereumChain", params: [CHAIN] });
+        else throw e;
+      }
+    }
+    return accts[0];
+  }
+  async function lowFee(extra) {
+    // Chain gas price is very low (~0.02 gwei). Ask the RPC and add a small buffer so the wallet
+    // does not fall back to its own (much higher) default fee.
+    var gp;
+    try { gp = BigInt(await rpc("eth_gasPrice", [])); } catch (e) { gp = 20000000n; }
+    var fee = (gp * 12n) / 10n + 1000000n;
+    var out = { gasPrice: "0x" + fee.toString(16) };
+    if (extra) for (var k in extra) out[k] = extra[k];
+    return out;
+  }
+
+  async function waitReceipt(hash) {
+    for (var i = 0; i < 60; i++) {
+      await new Promise(function (r) { setTimeout(r, 1500); });
+      var rec = await rpc("eth_getTransactionReceipt", [hash]);
+      if (rec) {
+        if (rec.status === "0x0") throw new Error("Transaction reverted on-chain.");
+        return rec;
+      }
+    }
+    throw new Error("Transaction is taking a while to confirm — check the explorer for " + hash);
+  }
+
+  $("go").addEventListener("click", async function () {
+    var btn = $("go"); btn.disabled = true;
+    try {
+      var eth = getEth();
+      say("msg", "1/4 Asking your wallet for permission…");
+      var from = await prep(eth);
+      var nft = $("nft").value.trim();
+      if (!/^0x[a-fA-F0-9]{40}$/.test(nft)) throw new Error("Invalid NFT contract address.");
+      var data = BYTECODE + padAddr(nft);
+      say("msg", "Connected: " + from + "\n2/4 Confirm the deployment transaction in your wallet…");
+      var gasHex = "0x" + BigInt(await rpc("eth_estimateGas", [{ from: from, data: data }])).toString(16);
+      var fee = await lowFee({ gas: gasHex });
+      var tx = { from: from, data: data };
+      for (var fk in fee) tx[fk] = fee[fk];
+      var hash = await eth.request({ method: "eth_sendTransaction", params: [tx] });
+      say("msg", "Transaction sent: " + hash + "\n3/4 Waiting for confirmation…", "ok");
+      var rec = await waitReceipt(hash);
+      var address = rec.contractAddress;
+      if (!address) throw new Error("Transaction confirmed but no contract address returned. Check the explorer for " + hash);
+      $("deposit").value = address;
+      var out = $("out"); out.style.display = "block";
+      out.innerHTML = "<b>FlipVault deployed:</b><br>" + address + '<br><a href="https://robinhoodchain.blockscout.com/address/' + address + '" target="_blank" rel="noopener">View on explorer</a>';
+      say("msg", "4/4 Done. Now fund the vault below, and paste the address into Admin → Settings → Flip vault contract.", "ok");
+    } catch (err) {
+      var m = (err && err.message) ? err.message : String(err);
+      say("msg", /user rejected|denied/i.test(m) ? "Cancelled in wallet." : "Error: " + m, "err");
+    } finally { btn.disabled = false; }
+  });
+
+  $("fund").addEventListener("click", async function () {
+    var btn = $("fund"); btn.disabled = true;
+    try {
+      var eth = getEth();
+      say("fundMsg", "Connecting wallet…");
+      var from = await prep(eth);
+      var vault = $("deposit").value.trim();
+      if (!/^0x[a-fA-F0-9]{40}$/.test(vault)) throw new Error("Enter the deployed FlipVault address.");
+      var ids = $("ids").value.split(/[\s,]+/).filter(Boolean);
+      if (!ids.length || ids.some(function (x) { return !/^\d+$/.test(x); })) throw new Error("Enter token IDs as whole numbers, separated by commas.");
+      var nftAddr = $("nft").value.trim();
+      if (!/^0x[a-fA-F0-9]{40}$/.test(nftAddr)) throw new Error("Invalid NFT contract address.");
+      // isApprovedForAll(owner, operator)
+      var approvedHex = await rpc("eth_call", [{ to: nftAddr, data: "0xe985e9c5" + padAddr(from) + padAddr(vault) }, "latest"]);
+      var approved = BigInt(approvedHex) !== 0n;
+      if (!approved) {
+        say("fundMsg", "Step 1 of 2 — approve the vault to move your BELIEF NFTs…", "ok");
+        var aData = "0xa22cb465" + padAddr(vault) + pad(1);
+        var aGas = "0x" + BigInt(await rpc("eth_estimateGas", [{ from: from, to: nftAddr, data: aData }])).toString(16);
+        var aFee = await lowFee({ gas: aGas });
+        var aTx = { from: from, to: nftAddr, data: aData };
+        for (var ak in aFee) aTx[ak] = aFee[ak];
+        var ah = await eth.request({ method: "eth_sendTransaction", params: [aTx] });
+        say("fundMsg", "Approval sent: " + ah + "\nWaiting for confirmation…", "ok");
+        await waitReceipt(ah);
+      }
+      say("fundMsg", "Step 2 of 2 — confirm the deposit in your wallet…", "ok");
+      var depositData = "0x598b8e71" + encUintArray(ids);
+      var dGas = "0x" + BigInt(await rpc("eth_estimateGas", [{ from: from, to: vault, data: depositData }])).toString(16);
+      var dFee = await lowFee({ gas: dGas });
+      var dTx = { from: from, to: vault, data: depositData };
+      for (var dk in dFee) dTx[dk] = dFee[dk];
+      var dh = await eth.request({ method: "eth_sendTransaction", params: [dTx] });
+      say("fundMsg", "Deposit sent: " + dh + "\nWaiting for confirmation…", "ok");
+      await waitReceipt(dh);
+      var countHex = await rpc("eth_call", [{ to: vault, data: "0x16317c21" }, "latest"]);
+      var count = BigInt(countHex || "0x0").toString();
+      var out = $("fundOut"); out.style.display = "block";
+      out.innerHTML = "<b>Vault reserve now holds " + count + " NFT(s).</b>";
+      say("fundMsg", "Deposited. The vault can now pay winners automatically.", "ok");
+    } catch (err) {
+      var m = (err && err.message) ? err.message : String(err);
+      say("fundMsg", /user rejected|denied/i.test(m) ? "Cancelled in wallet." : "Error: " + m, "err");
+    } finally { btn.disabled = false; }
+  });
+  $("withdraw").addEventListener("click", async function () {
+    var btn = $("withdraw"); btn.disabled = true;
+    try {
+      var eth = getEth();
+      say("withdrawMsg", "Connecting wallet…");
+      var from = await prep(eth);
+      var vault = $("withdrawVault").value.trim();
+      if (!/^0x[a-fA-F0-9]{40}$/.test(vault)) throw new Error("Enter the vault address.");
+      var ids = $("withdrawIds").value.split(/[\s,]+/).filter(Boolean);
+      if (!ids.length || ids.some(function (x) { return !/^\d+$/.test(x); })) throw new Error("Enter token IDs as whole numbers, separated by commas.");
+      // withdraw(uint256[]) — selector 0x983d95ce
+      var data = "0x983d95ce" + encUintArray(ids);
+      var gasHex = "0x" + BigInt(await rpc("eth_estimateGas", [{ from: from, to: vault, data: data }])).toString(16);
+      var fee = await lowFee({ gas: gasHex });
+      var tx = { from: from, to: vault, data: data };
+      for (var k in fee) tx[k] = fee[k];
+      var hash = await eth.request({ method: "eth_sendTransaction", params: [tx] });
+      say("withdrawMsg", "Withdraw sent: " + hash + "\nWaiting for confirmation…", "ok");
+      await waitReceipt(hash);
+      var countHex = await rpc("eth_call", [{ to: vault, data: "0x16317c21" }, "latest"]);
+      var count = BigInt(countHex || "0x0").toString();
+      var out = $("withdrawOut"); out.style.display = "block";
+      out.innerHTML = "<b>Withdrawn " + ids.length + " NFT(s) to the owner wallet.</b><br>Vault reserve now holds " + count + " NFT(s).";
+      say("withdrawMsg", "Done. The NFTs are back in your wallet — deposit them into the new vault with Fund the vault above.", "ok");
+    } catch (err) {
+      var m = (err && err.message) ? err.message : String(err);
+      say("withdrawMsg", /user rejected|denied/i.test(m) ? "Cancelled in wallet." : "Error: " + m, "err");
+    } finally { btn.disabled = false; }
+  });
+
+  $("rescue").addEventListener("click", async function () {
+    var btn = $("rescue"); btn.disabled = true;
+    try {
+      var eth = getEth();
+      say("rescueMsg", "Connecting wallet…");
+      var from = await prep(eth);
+      var vault = $("rescueVault").value.trim();
+      if (!/^0x[a-fA-F0-9]{40}$/.test(vault)) throw new Error("Enter the vault address.");
+      var ids = $("rescueIds").value.split(/[\s,]+/).filter(Boolean);
+      if (!ids.length || ids.some(function (x) { return !/^\d+$/.test(x); })) throw new Error("Enter token IDs as whole numbers, separated by commas.");
+      var data = "0x6a3ef057" + encUintArray(ids);
+      var gasHex = "0x" + BigInt(await rpc("eth_estimateGas", [{ from: from, to: vault, data: data }])).toString(16);
+      var fee = await lowFee({ gas: gasHex });
+      var tx = { from: from, to: vault, data: data };
+      for (var k in fee) tx[k] = fee[k];
+      var hash = await eth.request({ method: "eth_sendTransaction", params: [tx] });
+      say("rescueMsg", "Rescue sent: " + hash + "\nWaiting for confirmation…", "ok");
+      await waitReceipt(hash);
+      var out = $("rescueOut"); out.style.display = "block";
+      out.innerHTML = "<b>Rescued " + ids.length + " NFT(s) back to the owner wallet.</b> Now deposit them with the button above.";
+      say("rescueMsg", "Done. Now deposit them with Approve vault & deposit NFTs.", "ok");
+    } catch (err) {
+      var m = (err && err.message) ? err.message : String(err);
+      say("rescueMsg", /user rejected|denied/i.test(m) ? "Cancelled in wallet." : "Error: " + m, "err");
+    } finally { btn.disabled = false; }
+  });
+
+  $("migrate").addEventListener("click", async function () {
+    var btn = $("migrate"); btn.disabled = true;
+    try {
+      var eth = getEth();
+      say("migrateMsg", "Connecting wallet…");
+      var from = await prep(eth);
+      var oldVault = $("oldVault").value.trim();
+      var newVault = $("newVault").value.trim();
+      if (!/^0x[a-fA-F0-9]{40}$/.test(oldVault)) throw new Error("Enter the old vault address.");
+      if (!/^0x[a-fA-F0-9]{40}$/.test(newVault)) throw new Error("Enter the new v3 vault address.");
+      var nftAddr = $("nft").value.trim();
+      if (!/^0x[a-fA-F0-9]{40}$/.test(nftAddr)) throw new Error("Invalid NFT contract address.");
+      // owner check
+      var ownerHex = await rpc("eth_call", [{ to: oldVault, data: "0x8da5cb5b" }, "latest"]);
+      var ownerAddr = "0x" + String(ownerHex).replace(/^0x/, "").slice(24, 64).toLowerCase();
+      if (ownerAddr !== from.toLowerCase()) throw new Error("Connected wallet is not the old vault owner (" + ownerAddr + ").");
+      // read reserve ids
+      var resHex = await rpc("eth_call", [{ to: oldVault, data: "0x39d06f05" }, "latest"]);
+      var h = String(resHex || "").replace(/^0x/, "");
+      var ids = [];
+      if (h.length >= 128) {
+        var len = Number(BigInt("0x" + h.slice(64, 128)));
+        for (var i = 0; i < len; i++) {
+          var w = h.slice(128 + i * 64, 128 + (i + 1) * 64);
+          if (w.length < 64) break;
+          ids.push(BigInt("0x" + w).toString());
+        }
+      }
+      if (!ids.length) {
+        var out0 = $("migrateOut"); out0.style.display = "block";
+        out0.innerHTML = "<b>Old vault has no NFTs to migrate.</b> You can still fund the new vault directly.";
+        say("migrateMsg", "Old vault reserve is empty.", "warn");
+        return;
+      }
+      say("migrateMsg", "Step 1 of 4 — approving the new vault to move your BELIEF NFTs…", "ok");
+      var approvedHex = await rpc("eth_call", [{ to: nftAddr, data: "0xe985e9c5" + padAddr(from) + padAddr(newVault) }, "latest"]);
+      if (BigInt(approvedHex) === 0n) {
+        var aData = "0xa22cb465" + padAddr(newVault) + pad(1);
+        var aGas = "0x" + BigInt(await rpc("eth_estimateGas", [{ from: from, to: nftAddr, data: aData }])).toString(16);
+        var aFee = await lowFee({ gas: aGas });
+        var aTx = { from: from, to: nftAddr, data: aData };
+        for (var ak in aFee) aTx[ak] = aFee[ak];
+        var ah = await eth.request({ method: "eth_sendTransaction", params: [aTx] });
+        await waitReceipt(ah);
+      }
+      say("migrateMsg", "Step 2 of 4 — withdrawing " + ids.length + " NFT(s) from the old vault…", "ok");
+      for (var off = 0; off < ids.length; off += 10) {
+        var batch = ids.slice(off, off + 10);
+        var wData = "0x983d95ce" + encUintArray(batch);
+        var wGas = "0x" + BigInt(await rpc("eth_estimateGas", [{ from: from, to: oldVault, data: wData }])).toString(16);
+        var wFee = await lowFee({ gas: wGas });
+        var wTx = { from: from, to: oldVault, data: wData };
+        for (var wk in wFee) wTx[wk] = wFee[wk];
+        var wh = await eth.request({ method: "eth_sendTransaction", params: [wTx] });
+        await waitReceipt(wh);
+      }
+      say("migrateMsg", "Step 3 of 4 — depositing the NFTs into the new v3 vault…", "ok");
+      for (var off2 = 0; off2 < ids.length; off2 += 10) {
+        var batch2 = ids.slice(off2, off2 + 10);
+        var dData = "0x598b8e71" + encUintArray(batch2);
+        var dGas = "0x" + BigInt(await rpc("eth_estimateGas", [{ from: from, to: newVault, data: dData }])).toString(16);
+        var dFee = await lowFee({ gas: dGas });
+        var dTx = { from: from, to: newVault, data: dData };
+        for (var dk in dFee) dTx[dk] = dFee[dk];
+        var dh = await eth.request({ method: "eth_sendTransaction", params: [dTx] });
+        await waitReceipt(dh);
+      }
+      var countHex = await rpc("eth_call", [{ to: newVault, data: "0x16317c21" }, "latest"]);
+      var count = BigInt(countHex || "0x0").toString();
+      var out = $("migrateOut"); out.style.display = "block";
+      out.innerHTML = "<b>Migration complete — " + ids.length + " NFT(s) moved.</b><br>New vault now holds " + count + " NFT(s). Paste the new vault address into Admin → Settings → Flip vault contract.";
+      say("migrateMsg", "Step 4 of 4 — done. Swaps now settle automatically.", "ok");
+    } catch (err) {
+      var m = (err && err.message) ? err.message : String(err);
+      say("migrateMsg", /user rejected|denied/i.test(m) ? "Cancelled in wallet." : "Error: " + m, "err");
+    } finally { btn.disabled = false; }
+  });
+})();
+</script>
+</body>
+</html>
